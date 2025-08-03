@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Malla Psicopedagogía UNLZ</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f4fa;
+      color: #333;
+      margin: 0;
+      padding: 2rem;
+    }
+    h2 {
+      color: #204a87;
+      border-bottom: 2px solid #204a87;
+      padding-bottom: 5px;
+    }
+    .year {
+      margin-bottom: 2rem;
+      background: #dbe9ff;
+      border: 2px solid #204a87;
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .subject {
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+    .subject input[type="checkbox"] {
+      margin-right: 1rem;
+    }
+    .subject label {
+      cursor: pointer;
+    }
+    .completed {
+      text-decoration: line-through;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+  <h1>Malla Interactiva - Lic. en Psicopedagogía (UNLZ)</h1>
+
+  <div id="plan"></div>
+
+  <script>
+    const subjects = [
+      {
+        year: "Primer Año",
+        list: [
+          { name: "Filosofía" },
+          { name: "Historia Social General" },
+          { name: "Introducción a la Sociología" },
+          { name: "Psicología General" },
+          { name: "Introducción a la Práctica Psicopedagógica" },
+          { name: "Introducción a la Educación" },
+          { name: "Taller de Lectura y Escritura" }
+        ]
+      },
+      {
+        year: "Segundo Año",
+        list: [
+          { name: "Pedagogía", requires: ["Filosofía", "Introducción a la Educación"] },
+          { name: "Fundamentos Biológicos para la Educación", requires: ["Psicología General", "Introducción a la Práctica Psicopedagógica"] },
+          { name: "Psicología del Desarrollo I", requires: ["Filosofía", "Psicología General"] },
+          { name: "Psicología Social", requires: ["Introducción a la Sociología", "Psicología General"] },
+          { name: "Antropología Cultural", requires: ["Taller de Lectura y Escritura", "Filosofía", "Historia Social General"] },
+          { name: "Psicología del Desarrollo II", requires: ["Psicología del Desarrollo I", "Filosofía", "Psicología General"] },
+          { name: "Teorías del Aprendizaje", requires: ["Psicología del Desarrollo I", "Introducción a la Sociología"] },
+          { name: "Historia de la Educación", requires: ["Pedagogía", "Historia Social General"] }
+        ]
+      },
+      {
+        year: "Tercer Año",
+        list: [
+          { name: "Metodología de la Investigación Social", requires: ["Taller de Lectura y Escritura", "Filosofía", "Introducción a la Sociología"] },
+          { name: "Teorías Psicoanalíticas Contemporáneas", requires: ["Psicología del Desarrollo I", "Psicología General", "Psicología del Desarrollo II"] },
+          { name: "Didáctica I", requires: ["Teorías del Aprendizaje", "Pedagogía"] },
+          { name: "Pedagogía Especial", requires: ["Fundamentos Biológicos para la Educación", "Psicología del Desarrollo I", "Pedagogía"] },
+          { name: "Elementos de Neuropsicología Infantil", requires: ["Fundamentos Biológicos para la Educación", "Psicología del Desarrollo I"] },
+          { name: "Psicopatología del Desarrollo I", requires: ["Teorías Psicoanalíticas Contemporáneas", "Psicología del Desarrollo II"] },
+          { name: "Lingüística y Semiótica", requires: ["Antropología Cultural", "Taller de Lectura y Escritura"] },
+          { name: "Epistemología y Psicología Genética", requires: ["Psicología del Desarrollo II", "Teorías del Aprendizaje"] }
+        ]
+      },
+      {
+        year: "Cuarto Año",
+        list: [
+          { name: "Técnicas de Exploración Psicopedagógicas", requires: ["Elementos de Neuropsicología Infantil", "Epistemología y Psicología Genética", "Pedagogía Especial"] },
+          { name: "Didáctica II", requires: ["Epistemología y Psicología Genética", "Didáctica I"] },
+          { name: "Estudio del Lenguaje y sus Trastornos", requires: ["Lingüística y Semiótica", "Elementos de Neuropsicología Infantil"] },
+          { name: "Diagnóstico Psicopedagógico", requires: ["Técnicas de Exploración Psicopedagógicas", "Elementos de Neuropsicología Infantil"] },
+          { name: "Estrategias para el Abordaje de las Dificultades del Aprendizaje", requires: ["Didáctica II", "Pedagogía Especial"] },
+          { name: "Pedagogía Institucional", requires: ["Teorías Psicoanalíticas Contemporáneas", "Psicología Social"] },
+          { name: "Clínica Psicopedagógica", requires: ["Diagnóstico Psicopedagógico", "Psicopatología del Desarrollo I", "Técnicas de Exploración Psicopedagógicas"] }
+        ]
+      },
+      {
+        year: "Quinto Año",
+        list: [
+          { name: "Abordaje Psicoanalítico en NNyA", requires: ["Teorías Psicoanalíticas Contemporáneas"] },
+          { name: "Teoría de la Educación", requires: ["Historia de la Educación", "Pedagogía"] },
+          { name: "Psicopatología del Desarrollo II", requires: ["Psicopatología del Desarrollo I"] },
+          { name: "Optativa", requires: [] }
+        ]
+      }
+    ];
+
+    const savedState = JSON.parse(localStorage.getItem("mallaState") || '{}');
+
+    function createSubject(name, requires = []) {
+      const div = document.createElement("div");
+      div.className = "subject";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.id = name;
+      checkbox.disabled = requires.some(req => !savedState[req]);
+      checkbox.checked = !!savedState[name];
+
+      const label = document.createElement("label");
+      label.htmlFor = name;
+      label.innerText = name;
+      if (checkbox.checked) label.classList.add("completed");
+
+      checkbox.addEventListener("change", () => {
+        savedState[name] = checkbox.checked;
+        localStorage.setItem("mallaState", JSON.stringify(savedState));
+        label.classList.toggle("completed", checkbox.checked);
+        location.reload();
+      });
+
+      div.appendChild(checkbox);
+      div.appendChild(label);
+      return div;
+    }
+
+    const container = document.getElementById("plan");
+
+    for (const yearBlock of subjects) {
+      const yearDiv = document.createElement("div");
+      yearDiv.className = "year";
+      const yearTitle = document.createElement("h2");
+      yearTitle.textContent = yearBlock.year;
+      yearDiv.appendChild(yearTitle);
+
+      for (const subject of yearBlock.list) {
+        yearDiv.appendChild(createSubject(subject.name, subject.requires));
+      }
+
+      container.appendChild(yearDiv);
+    }
+  </script>
+</body>
+</html>
